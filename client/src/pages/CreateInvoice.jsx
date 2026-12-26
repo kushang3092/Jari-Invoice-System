@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Autocomplete, Box, Button, Divider, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Autocomplete, Box, Button, Divider, Paper, Stack, TextField, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import api, { errMsg } from '../api';
 import ItemsTable from '../components/ItemsTable.jsx';
 import PageHeader from '../components/PageHeader.jsx';
+import { useToast } from '../components/ToastProvider.jsx';
 import { calcTotals, fmt } from '../utils';
 
 const emptyRow = () => ({ description: '', hsn: '', quantity: '', unit: '', rate: '' });
@@ -50,6 +51,7 @@ function SummaryField({ label, value }) {
 
 export default function CreateInvoice() {
   const navigate = useNavigate();
+  const notify = useToast();
   const { id } = useParams();
   const isEditing = Boolean(id);
   const [enterprises, setEnterprises] = useState([]);
@@ -61,7 +63,6 @@ export default function CreateInvoice() {
   const [date, setDate] = useState(today());
   const [parcels, setParcels] = useState(1);
   const [rows, setRows] = useState([emptyRow()]);
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loadingInvoice, setLoadingInvoice] = useState(isEditing);
 
@@ -69,7 +70,6 @@ export default function CreateInvoice() {
     let active = true;
     if (id) {
       setLoadingInvoice(true);
-      setError('');
     }
     const requests = [api.get('/enterprises'), api.get('/parties')];
     if (id) requests.push(api.get(`/invoices/${id}`));
@@ -104,14 +104,14 @@ export default function CreateInvoice() {
         }
       })
       .catch((err) => {
-        if (active) setError(errMsg(err));
+        if (active) notify(errMsg(err), 'error');
       })
       .finally(() => {
         if (active) setLoadingInvoice(false);
       });
 
     return () => { active = false; };
-  }, [id]);
+  }, [id, notify]);
 
   useEffect(() => {
     if (isEditing) {
@@ -127,27 +127,25 @@ export default function CreateInvoice() {
     let active = true;
     setInvoiceNumber(null);
     setNumberLoading(true);
-    setError('');
     api.get('/invoices/next-number', { params: { enterprise_id: enterprise._id } })
       .then(({ data }) => {
         if (active) setInvoiceNumber(data.nextNumber);
       })
       .catch((err) => {
-        if (active) setError(errMsg(err));
+        if (active) notify(errMsg(err), 'error');
       })
       .finally(() => {
         if (active) setNumberLoading(false);
       });
 
     return () => { active = false; };
-  }, [enterprise?._id, isEditing]);
+  }, [enterprise?._id, isEditing, notify]);
 
   const totals = useMemo(() => calcTotals(rows), [rows]);
   const canSave = !loadingInvoice && enterprise && party && invoiceNumber !== null && rows.some((r) => r.description.trim());
 
   const save = async () => {
     setBusy(true);
-    setError('');
     try {
       const payload = { consumer_id: party._id, date, parcels, items: rows };
       const { data } = isEditing
@@ -155,7 +153,7 @@ export default function CreateInvoice() {
         : await api.post('/invoices', { ...payload, enterprise_id: enterprise._id, invoiceNumber });
       navigate(`/records/${data._id}`);
     } catch (err) {
-      setError(errMsg(err));
+      notify(errMsg(err), 'error');
       if (err.response?.status === 409 && Number.isSafeInteger(err.response.data?.nextNumber)) {
         setInvoiceNumber(err.response.data.nextNumber);
       }
@@ -185,7 +183,6 @@ export default function CreateInvoice() {
           : 'Select your enterprise, choose a consumer party, and enter the products. Totals and GST calculate automatically.'}
         badge="GST Compliant"
       />
-      {error && <Alert severity="error">{error}</Alert>}
 
       <InvoiceSection section="SECTION A" title="Invoice Information" step="Step 1 of 3">
         <Box sx={{ display: 'grid', gap: 1.75, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: '1fr 1fr 1.25fr 0.8fr' } }}>

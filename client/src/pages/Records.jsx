@@ -1,37 +1,37 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Autocomplete, Box, IconButton, Paper, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip } from '@mui/material';
+import { Autocomplete, Box, IconButton, Paper, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip } from '@mui/material';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import api, { errMsg } from '../api';
 import { fmt, fmtDate } from '../utils';
 import PageHeader from '../components/PageHeader.jsx';
+import { useToast } from '../components/ToastProvider.jsx';
 
 export default function Records() {
   const navigate = useNavigate();
+  const notify = useToast();
   const [enterprises, setEnterprises] = useState([]);
   const [enterprise, setEnterprise] = useState(null);
   const [q, setQ] = useState('');
   const [invoices, setInvoices] = useState([]);
-  const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    api.get('/enterprises').then((r) => setEnterprises(r.data)).catch((e) => setError(errMsg(e)));
-  }, []);
+    api.get('/enterprises').then((r) => setEnterprises(r.data)).catch((e) => notify(errMsg(e), 'error'));
+  }, [notify]);
 
   useEffect(() => {
     const t = setTimeout(() => {
       api.get('/invoices', { params: { enterprise_id: enterprise?._id, q } })
         .then((r) => { setInvoices(r.data); setLoaded(true); })
-        .catch((e) => setError(errMsg(e)));
+        .catch((e) => notify(errMsg(e), 'error'));
     }, 300);
     return () => clearTimeout(t);
-  }, [enterprise, q]);
+  }, [enterprise, q, notify]);
 
   return (
     <Box>
       <PageHeader title="Invoice Records" description="Search and review invoices created for your enterprises." />
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       <Paper sx={{ p: 2, mb: 2 }}>
         <Box sx={{ display: 'grid', gap: 1.75, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
           <Autocomplete

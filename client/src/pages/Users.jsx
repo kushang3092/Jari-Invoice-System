@@ -1,22 +1,23 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, IconButton, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material';
+import { Button, IconButton, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material';
 import KeyIcon from '@mui/icons-material/VpnKeyOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutline';
 import api, { errMsg } from '../api';
 import PageHeader from '../components/PageHeader.jsx';
+import { useToast } from '../components/ToastProvider.jsx';
 
 export default function Users() {
   const [users, setUsers] = useState([]);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [msg, setMsg] = useState(null);
+  const notify = useToast();
 
-  const load = () => api.get('/users').then((r) => setUsers(r.data)).catch((e) => setMsg({ severity: 'error', text: errMsg(e) }));
+  const load = () => api.get('/users').then((r) => setUsers(r.data)).catch((e) => notify(errMsg(e), 'error'));
   useEffect(() => { load(); }, []);
 
   const run = async (fn, okText) => {
-    try { await fn(); if (okText) setMsg({ severity: 'success', text: okText }); load(); }
-    catch (err) { setMsg({ severity: 'error', text: errMsg(err) }); }
+    try { await fn(); if (okText) notify(okText, 'success'); load(); }
+    catch (err) { notify(errMsg(err), 'error'); }
   };
 
   const add = (e) => {
@@ -36,7 +37,6 @@ export default function Users() {
   return (
     <Stack spacing={2.5} sx={{ maxWidth: 720 }}>
       <PageHeader title="User Management" description="Create user accounts and manage access to the invoice workspace." />
-      {msg && <Alert severity={msg.severity} onClose={() => setMsg(null)}>{msg.text}</Alert>}
 
       <Paper component="form" onSubmit={add} sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

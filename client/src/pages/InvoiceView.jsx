@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, Stack } from '@mui/material';
+import { Box, Button, Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PrintIcon from '@mui/icons-material/PrintOutlined';
 import api, { errMsg } from '../api';
 import InvoiceSheet from '../components/InvoiceSheet.jsx';
 import PageHeader from '../components/PageHeader.jsx';
+import { useToast } from '../components/ToastProvider.jsx';
 
 export default function InvoiceView() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const notify = useToast();
   const [invoice, setInvoice] = useState(null);
-  const [error, setError] = useState('');
 
   useEffect(() => {
-    api.get(`/invoices/${id}`).then((r) => setInvoice(r.data)).catch((e) => setError(errMsg(e)));
-  }, [id]);
+    api.get(`/invoices/${id}`).then((r) => setInvoice(r.data)).catch((e) => notify(errMsg(e), 'error'));
+  }, [id, notify]);
 
   return (
     <Box>
@@ -32,7 +33,6 @@ export default function InvoiceView() {
           <Button variant="contained" startIcon={<PrintIcon />} onClick={() => window.print()} disabled={!invoice}>Print</Button>
         </Stack>
       </Stack>
-      {error && <Alert severity="error">{error}</Alert>}
       {invoice && <InvoiceSheet invoice={invoice} />}
     </Box>
   );

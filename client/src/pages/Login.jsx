@@ -1,27 +1,27 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
 import ReceiptIcon from '@mui/icons-material/ReceiptLong';
 import { useAuth } from '../auth.jsx';
 import { errMsg } from '../api';
+import { useToast } from '../components/ToastProvider.jsx';
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const notify = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
-    setError('');
     try {
       await login(username, password);
       navigate('/');
     } catch (err) {
-      setError(errMsg(err));
+      notify(errMsg(err), 'error');
     } finally {
       setBusy(false);
     }
@@ -50,7 +50,6 @@ export default function Login() {
             <Typography variant="h5">Welcome back</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Sign in to continue to your workspace.</Typography>
           </Box>
-          {error && <Alert severity="error">{error}</Alert>}
           <TextField label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus required />
           <TextField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <Button type="submit" variant="contained" size="large" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>

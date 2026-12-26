@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { CssBaseline, GlobalStyles, ThemeProvider, createTheme } from '@mui/material';
 import App from './App.jsx';
 import { AuthProvider } from './auth.jsx';
+import { ToastProvider } from './components/ToastProvider.jsx';
 
 const theme = createTheme({
   palette: {
@@ -100,9 +101,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <CssBaseline />
     <GlobalStyles styles={printStyles} />
     <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   </ThemeProvider>
 );

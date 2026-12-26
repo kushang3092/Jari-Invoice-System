@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Autocomplete, Box, Button, IconButton, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material';
+import { Autocomplete, Box, Button, IconButton, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField } from '@mui/material';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/DeleteOutline';
 import api, { errMsg } from '../api';
 import PageHeader from '../components/PageHeader.jsx';
+import { useToast } from '../components/ToastProvider.jsx';
 
 const blank = { name: '', address: '', email: '', mobiles: '', gstNumber: '', accountNo: '', branch: '', ifsc: '', user: null };
 
@@ -12,19 +13,19 @@ export default function Enterprises() {
   const [users, setUsers] = useState([]);
   const [form, setForm] = useState(blank);
   const [editId, setEditId] = useState(null);
-  const [msg, setMsg] = useState(null);
+  const notify = useToast();
 
   const load = () =>
     Promise.all([api.get('/enterprises'), api.get('/users')])
       .then(([e, u]) => { setList(e.data); setUsers(u.data); })
-      .catch((err) => setMsg({ severity: 'error', text: errMsg(err) }));
+      .catch((err) => notify(errMsg(err), 'error'));
   useEffect(() => { load(); }, []);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const save = async (e) => {
     e.preventDefault();
-    if (!form.user) return setMsg({ severity: 'error', text: 'Select the user who will use this enterprise.' });
+    if (!form.user) return notify('Select the user who will use this enterprise.', 'error');
     const body = {
       name: form.name, address: form.address, email: form.email, mobiles: form.mobiles, gstNumber: form.gstNumber,
       bank: { accountNo: form.accountNo, branch: form.branch, ifsc: form.ifsc }, user_id: form.user._id,
@@ -32,12 +33,12 @@ export default function Enterprises() {
     try {
       if (editId) await api.put(`/enterprises/${editId}`, body);
       else await api.post('/enterprises', body);
-      setMsg({ severity: 'success', text: editId ? 'Enterprise updated.' : 'Enterprise added.' });
+      notify(editId ? 'Enterprise updated.' : 'Enterprise added.', 'success');
       setForm(blank);
       setEditId(null);
       load();
     } catch (err) {
-      setMsg({ severity: 'error', text: errMsg(err) });
+      notify(errMsg(err), 'error');
     }
   };
 
@@ -53,13 +54,12 @@ export default function Enterprises() {
 
   const remove = async (en) => {
     if (!window.confirm(`Delete ${en.name}?`)) return;
-    try { await api.delete(`/enterprises/${en._id}`); load(); } catch (err) { setMsg({ severity: 'error', text: errMsg(err) }); }
+    try { await api.delete(`/enterprises/${en._id}`); load(); } catch (err) { notify(errMsg(err), 'error'); }
   };
 
   return (
     <Stack spacing={2.5} sx={{ maxWidth: 960 }}>
       <PageHeader title="Enterprise Management" description="Manage business profiles and assign each enterprise to its user." />
-      {msg && <Alert severity={msg.severity} onClose={() => setMsg(null)}>{msg.text}</Alert>}
 
       <Paper component="form" onSubmit={save} sx={{ p: { xs: 2, sm: 2.5 } }}>
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
