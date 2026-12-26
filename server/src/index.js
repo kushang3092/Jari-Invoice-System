@@ -9,7 +9,22 @@ import partyRoutes from './routes/parties.js';
 import invoiceRoutes from './routes/invoices.js';
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || true }));
+const allowedOrigins = (process.env.CLIENT_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'))
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET must be configured');
+}
+if (process.env.NODE_ENV === 'production' && Buffer.byteLength(process.env.JWT_SECRET) < 32) {
+  throw new Error('Production JWT_SECRET must contain at least 32 characters');
+}
+if (allowedOrigins.length === 0) {
+  throw new Error('CLIENT_URL must be configured in production');
+}
+
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);

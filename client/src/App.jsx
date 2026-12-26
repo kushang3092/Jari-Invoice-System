@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { Alert, Box, CircularProgress } from '@mui/material';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
@@ -18,7 +19,13 @@ const Role = ({ allow, children }) => {
 };
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, loading, authError } = useAuth();
+  if (loading) {
+    return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
+  }
+  if (authError) {
+    return <Box sx={{ maxWidth: 600, mx: 'auto', mt: 4, p: 2 }}><Alert severity="error">{authError}</Alert></Box>;
+  }
   if (!user) {
     return (
       <Routes>

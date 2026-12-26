@@ -11,8 +11,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && !location.pathname.startsWith('/login')) {
-      localStorage.clear();
+    if (
+      err.response?.status === 401
+      && err.config?.url !== '/auth/me'
+      && !location.pathname.startsWith('/login')
+    ) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
       location.href = '/login';
     }
     return Promise.reject(err);

@@ -18,7 +18,12 @@ cd client
 npm install
 npm run dev                 # http://localhost:5173 (calls to /api go to localhost:5000)
 ```
-For production: `npm run build`, then host `client/dist` and set `VITE_API_URL` to your server URL + `/api` before building.
+For production, set `VITE_API_URL` to your server URL + `/api` before building. The included `client/vercel.json` rewrites direct route requests (for example, `/users`) to the React app, so browser refreshes work.
+
+### Deployment settings
+- **Vercel frontend:** set the project root to `client`, framework preset to Vite, and output directory to `dist`. Set `VITE_API_URL` to the deployed backend URL ending in `/api`, then redeploy.
+- **Backend:** set `MONGO_URI`, `JWT_SECRET` (a random secret of at least 32 characters), and `CLIENT_URL` (the frontend origin; multiple comma-separated origins are supported). The server refuses to start in production without these security settings.
+- Keep the backend environment variables private. The frontend validates its saved session with the backend, and protected API requests check the signed token and current user record. Resetting a user's password revokes that user's existing sessions.
 
 ## How it works
 - **Admin** logs in -> Enterprises (add enterprise, assign it to a user) and Users (create user, reset password).
